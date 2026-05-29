@@ -1,0 +1,25 @@
+# Copy this to terraform.tfvars (gitignored) and fill in real values.
+
+aws_region        = "ap-south-1"
+account_short     = "sandbox"          # or "devops", "prod" depending on the AWS account
+env_name          = "uat"
+availability_zone = "ap-south-1a"
+
+# CIDRs allowed to reach the box. Replace with your VPN range or office IP.
+# 0.0.0.0/0 is intentionally NOT the default — set it deliberately if you
+# actually want the world to reach UAT (you probably don't).
+allowed_ssh_cidrs  = []                # leave empty if using SSM Session Manager
+allowed_http_cidrs = ["10.0.0.0/8"]    # example: internal VPN range
+
+instance_type   = "t3.medium"
+data_volume_gb  = 50
+
+# Optional SSH key. Omit if you only use SSM Session Manager.
+# key_name = "tanay-uat"
+
+# Image tag — defaults to "uat", which is what the uat-branch CI builds push.
+image_tag = "uat"
+
+# Email addresses to subscribe to CloudWatch alarms (instance down, CPU spike).
+# Each will receive a confirmation email from AWS before alerts kick in.
+alert_emails = ["you@pagarbook.com"]

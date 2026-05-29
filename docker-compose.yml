@@ -1,0 +1,323 @@
+# PagarBook Event Analytics — Session 1 infrastructure
+# 8 services. All real components of the 20k events/sec architecture.
+# No feature code yet — just infra wiring + healthchecks.
+
+# Shared log rotation config so no single service can fill the host disk
+# with unbounded json-file logs. 100 MB × 3 files = 300 MB max per container.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "100m"
+    max-file: "3"
+
+services:
+  # ────────────────────────────────────────────────────────────────
+  # Stateful infrastructure
+  # ────────────────────────────────────────────────────────────────
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: pb-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      - pb-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: pb-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      - pb-net
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3
+    container_name: pb-clickhouse
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./db/clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      - pb-net
+
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: pb-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      # KRaft mode — no ZooKeeper
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: "/var/lib/kafka/data"
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      # Single-broker overrides (required to bootstrap __consumer_offsets etc.)
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_DEFAULT_REPLICATION_FACTOR: "1"
+      KAFKA_MIN_INSYNC_REPLICAS: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      # 7-day retention — writer can catch up after a long outage
+      # without events aging out of the topic.
+      KAFKA_LOG_RETENTION_HOURS: "168"
+      KAFKA_LOG_RETENTION_BYTES: "-1"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      - pb-net
+
+  # ────────────────────────────────────────────────────────────────
+  # One-shot init: create Kafka topics
+  # ────────────────────────────────────────────────────────────────
+
+  kafka-init:
+    build:
+      context: ./tools
+      dockerfile: Dockerfile
+    container_name: pb-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS}
+      KAFKA_TOPIC_RAW: ${KAFKA_TOPIC_RAW}
+      KAFKA_TOPIC_DLQ: ${KAFKA_TOPIC_DLQ}
+    restart: "no"
+    networks:
+      - pb-net
+
+  # ────────────────────────────────────────────────────────────────
+  # Application services
+  # ────────────────────────────────────────────────────────────────
+
+  django-ingest:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: pb-django-ingest
+    # --lifespan on so ASGI startup/shutdown hooks fire; we use them to
+    # run the disk-queue drain task and flush the Kafka producer.
+    command: >
+      uvicorn api.asgi_ingest:application
+      --host 0.0.0.0
+      --port 8000
+      --workers 8
+      --no-access-log
+      --log-level warning
+      --backlog 4096
+      --lifespan on
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # Disk fallback queue: if Kafka is unreachable, events land here
+      # and a background drain task ships them once Kafka recovers.
+      # Mounted from host so contents survive container restarts.
+      - ./queue/django-ingest:/app/queue
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/healthz"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 45s
+    networks:
+      - pb-net
+
+  django-query:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: pb-django-query
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             uvicorn api.asgi_query:application --host 0.0.0.0 --port 8001 --workers 2"
+    ports:
+      - "8001:8001"
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/healthz"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 45s
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      - pb-net
+
+  writer:
+    build:
+      # Build from the repo root so the image can include both api/
+      # (for analytics.* imports) and workers/. See workers/Dockerfile.
+      context: .
+      dockerfile: workers/Dockerfile
+    container_name: pb-writer
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      django-query:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      - pb-net
+
+  streamlit:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+    container_name: pb-streamlit
+    ports:
+      # Expose on port 80 so the URL is just http://pagarbook-analytics.local
+      # (no port suffix). 8501 is still published for local dev access.
+      - "80:8501"
+      - "8501:8501"
+    environment:
+      PB_API_BASE: http://django-query:8001
+      PB_API_INGEST_BASE: http://django-ingest:8000
+      # Local dev: enables the seeded "dev-load-gen-token" as the bearer
+      # for query API calls. Production deploys must set PB_API_TOKEN
+      # explicitly and leave PB_DEV unset.
+      PB_DEV: "true"
+    depends_on:
+      django-query:
+        condition: service_healthy
+      django-ingest:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      - pb-net
+
+  # ────────────────────────────────────────────────────────────────
+  # Backup sidecar for ClickHouse
+  # ────────────────────────────────────────────────────────────────
+  # Exposes the clickhouse-backup CLI, attached to the same CH data volume.
+  # Host-level cron (ops/backup.sh) drives 'clickhouse-backup create' daily.
+  clickhouse-backup:
+    image: altinity/clickhouse-backup:2.5.14
+    container_name: pb-clickhouse-backup
+    user: "0:0"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: "9000"
+      CLICKHOUSE_USERNAME: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      BACKUPS_TO_KEEP_LOCAL: "14"
+      COMPRESSION_FORMAT: "tar"
+      # Write backups to a path that's mounted to the host so they land
+      # durably in ./backups/clickhouse/ instead of inside the CH volume.
+      BACKUP_DIR: /var/lib/clickhouse-backup
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./backups/clickhouse:/var/lib/clickhouse-backup
+    entrypoint: ["/bin/sh", "-c", "tail -f /dev/null"]
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      - pb-net
+
+# ────────────────────────────────────────────────────────────────
+# Persistence + networking
+# ────────────────────────────────────────────────────────────────
+
+volumes:
+  postgres_data:
+  redis_data:
+  clickhouse_data:
+  kafka_data:
+
+networks:
+  pb-net:
+    driver: bridge

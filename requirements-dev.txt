@@ -1,0 +1,13 @@
+# Dev / CI dependencies for pb-analytics.
+#
+# Used by:
+#   - .github/workflows/tests.yml (CI test job)
+#   - local `pip install -r requirements-dev.txt` for running pytest
+#
+# Run tests from repo root:
+#   pip install -r requirements-dev.txt
+#   pip install -r api/requirements.txt
+#   pip install -r workers/requirements.txt
+#   pytest
+pytest==8.3.3
+pytest-mock==3.14.0

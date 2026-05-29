@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PagarBook Analytics (Internal) — Mock</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --ok: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
+      --sans: "Inter", system-ui, -apple-system, sans-serif;
+      --gradient-start: #2563eb;
+      --gradient-end: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-bottom: 1px solid #334155;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #fff;
+    }
+    header h1 span { color: #94a3b8; }
+    header .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    header select, header input[type="search"] {
+      font: inherit;
+      padding: 6px 10px;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+    header select option { background: #1e293b; }
+    header label { color: #94a3b8; font-size: 12px; }
+    select, input[type="search"], input[type="text"], button {
+      font: inherit;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--card);
+    }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    button:hover { filter: brightness(1.08); }
+    button.secondary {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    button.secondary:hover { background: #f8fafc; border-color: #cbd5e1; }
+    nav {
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      padding: 16px 0;
+    }
+    nav .nav-section {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 12px 16px 4px;
+      font-weight: 600;
+    }
+    nav button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: calc(100% - 16px);
+      margin: 2px 8px;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-radius: 8px;
+      font-weight: 500;
+      padding: 8px 12px;
+      font-size: 13px;
+      transition: all 0.15s;
+    }
+    nav button:hover { background: var(--bg); }
+    nav button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    nav button .nav-icon { font-size: 15px; width: 20px; text-align: center; }
+    main {
+      padding: 24px;
+      overflow: auto;
+    }
+    .panel {
+      display: none;
+      max-width: 1280px;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .panel.active { display: block; }
+    .panel h2 {
+      margin: 0 0 20px;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    th:hover { color: var(--accent); }
+    th .sort-arrow { font-size: 10px; margin-left: 2px; }
+    tr:hover td { background: #f8fafc; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge.server { background: #dbeafe; color: #1d4ed8; }
+    .badge.client { background: #ede9fe; color: #5b21b6; }
+    .badge.ok { background: #dcfce7; color: var(--ok); }
+    .badge.warn { background: #fef9c3; color: var(--warn); }
+    .badge.bad { background: #fee2e2; color: var(--bad); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+    .stat-card .value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .stat-card .delta {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .stat-card .delta.up { background: #dcfce7; color: #16a34a; }
+    .stat-card .delta.down { background: #fee2e2; color: #dc2626; }
+    .stat-card .sparkline-container {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 100px;
+      height: 40px;
+      opacity: 0.3;
+    }
+    .funnel-step { margin-bottom: 12px; }
+    .funnel-step .label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+    .funnel-step .label .step-name { font-weight: 500; }
+    .funnel-step .label .step-meta { color: var(--muted); }
+    .funnel-bar-wrapper {
+      position: relative;
+      height: 36px;
+      background: #f1f5f9;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .funnel-bar {
+      height: 100%;
+      border-radius: 8px;
+      min-width: 4px;
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      padding-left: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .funnel-connector {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 2px 0 2px 12px;
+    }
+    .funnel-connector .drop {
+      color: var(--bad);
+      font-weight: 600;
+    }
+    .svg-chart-container {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+    }
+    .svg-chart-container svg { display: block; width: 100%; }
+    .chart-tooltip {
+      position: absolute;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      pointer-events: none;
+      z-index: 5;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      opacity: 0;
+      transition: opacity 0.12s;
+      white-space: nowrap;
+    }
+    .chart-tooltip.visible { opacity: 1; }
+    .chart-tooltip .tt-date { color: #94a3b8; font-size: 11px; margin-bottom: 4px; }
+    .chart-tooltip .tt-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .chart-tooltip .tt-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .chart-tooltip .tt-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .legend span::before {
+      content: "";
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--accent);
+    }
+    .legend span.l2::before { background: #8b5cf6; }
+    .legend span.l3::before { background: #10b981; }
+    /* Cohort heatmap */
+    .cohort-grid {
+      display: grid;
+      gap: 2px;
+      margin-top: 12px;
+    }
+    .cohort-cell {
+      padding: 8px 6px;
+      text-align: center;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.1s;
+    }
+    .cohort-cell:hover { transform: scale(1.05); z-index: 1; }
+    .cohort-header {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding: 6px;
+      text-align: center;
+    }
+    .cohort-label {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cohort-label .cohort-size { font-size: 10px; color: var(--muted); font-weight: 400; }
+    /* Overview specific */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) {
+      .overview-grid { grid-template-columns: 1fr; }
+    }
+    .donut-container {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 8px 0;
+    }
+    .donut-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .donut-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .donut-legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .top-event-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+      font-size: 13px;
+    }
+    .top-event-row .rank {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .top-event-row .bar-wrap {
+      flex: 1;
+      height: 24px;
+      background: #f1f5f9;
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+    .top-event-row .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.4s ease;
+    }
+    .top-event-row .bar-label {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .top-event-row .ev-name {
+      width: 220px;
+      flex-shrink: 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 10;
+      backdrop-filter: blur(2px);
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(440px, 100%);
+      height: 100%;
+      background: var(--card);
+      box-shadow: -8px 0 32px rgba(0,0,0,0.12);
+      z-index: 11;
+      padding: 24px;
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: auto;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 11px;
+      overflow: auto;
+      line-height: 1.5;
+    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .link-btn {
+      padding: 0;
+      border: none;
+      background: none;
+      color: var(--accent);
+      cursor: pointer;
+      font: inherit;
+      text-align: left;
+    }
+    .link-btn:hover { text-decoration: underline; }
+    .meta-pill {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+    .mini-bar {
+      height: 4px;
+      border-radius: 2px;
+      background: var(--accent);
+      opacity: 0.5;
+      transition: width 0.3s;
+    }
+    /* Responsive sidebar collapse */
+    @media (max-width: 768px) {
+      .app { grid-template-columns: 1fr; }
+      nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>PagarBook Analytics <span>(Internal mock)</span></h1>
+      <div class="controls">
+        <label>Country <select id="filterCountry"><option value="IN">India</option><option value="BD">Bangladesh</option></select></label>
+        <label>Range <select id="filterRange"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+        <input type="search" id="globalSearch" placeholder="Search event name..." style="min-width:180px" />
+        <button type="button" class="secondary" id="btnRegenerate" title="New random volumes &amp; trends" style="background:#1e293b;color:#94a3b8;border-color:#475569">Regenerate</button>
+        <button type="button" id="btnExport" style="background:#2563eb;border-color:#2563eb">Export CSV</button>
+      </div>
+    </header>
+    <nav id="sidebar"></nav>
+    <main>
+      <section class="panel" id="panel-overview"></section>
+      <section class="panel" id="panel-dictionary"></section>
+      <section class="panel" id="panel-health"></section>
+      <section class="panel" id="panel-trend"></section>
+      <section class="panel" id="panel-funnel"></section>
+      <section class="panel" id="panel-cohort"></section>
+      <section class="panel" id="panel-saved"></section>
+    </main>
+  </div>
+  <div class="drawer-backdrop" id="backdrop"></div>
+  <aside class="drawer" id="drawer">
+    <h3 style="margin-top:0" id="drawerTitle">Event</h3>
+    <p class="hint" id="drawerDesc"></p>
+    <h4 style="margin:16px 0 8px;font-size:12px;color:var(--muted)">Example payload</h4>
+    <pre id="drawerJson"></pre>
+    <button type="button" class="secondary" id="drawerClose" style="margin-top:16px">Close</button>
+  </aside>
+
+  <script>
+    /** Seeded RNG for reproducible "random" demo data until user clicks Regenerate. */
+    function mulberry32(a) {
+      return function () {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const EVENT_CATALOG = [
+      { name: "client.app_opened", desc: "App cold start / process visible", source: "client", owner: "Core mobile", tags: "volume", base: 185e6 },
+      { name: "client.session_resumed", desc: "App resumed from background", source: "client", owner: "Core mobile", tags: "volume", base: 92e6 },
+      { name: "client.screen_viewed", desc: "Screen impression (sampled)", source: "client", owner: "Core mobile", tags: "ux", base: 48e6 },
+      { name: "account.otp_requested", desc: "OTP send requested", source: "server", owner: "Auth", tags: "funnel", base: 11e6 },
+      { name: "account.otp_verified", desc: "OTP login succeeded", source: "server", owner: "Auth", tags: "funnel", base: 9.8e6 },
+      { name: "account.truecaller_verified", desc: "Truecaller login succeeded", source: "server", owner: "Auth", tags: "funnel", base: 1.2e6 },
+      { name: "org.organization_created", desc: "New organisation row created", source: "server", owner: "Onboarding", tags: "activation", base: 620e3 },
+      { name: "org.business_profile_saved", desc: "Employer saved business profile", source: "server", owner: "Onboarding", tags: "activation", base: 510e3 },
+      { name: "staff.staff_invite_sent", desc: "Invite sent to worker", source: "server", owner: "Staff", tags: "growth", base: 4.2e6 },
+      { name: "staff.staff_joined", desc: "Worker accepted / joined business", source: "server", owner: "Staff", tags: "growth", base: 3.1e6 },
+      { name: "attendance.punch_in_success", desc: "Punch-in recorded", source: "server", owner: "Attendance", tags: "habit", base: 112e6 },
+      { name: "attendance.punch_out_success", desc: "Punch-out recorded", source: "server", owner: "Attendance", tags: "habit", base: 108e6 },
+      { name: "attendance.biometric_face_match", desc: "Face biometric match OK", source: "server", owner: "Biometric", tags: "habit", base: 22e6 },
+      { name: "attendance.lens_capture_success", desc: "Lens face capture succeeded", source: "server", owner: "Lens", tags: "feature", base: 3.4e6 },
+      { name: "leave.leave_applied", desc: "Leave application created", source: "server", owner: "Leave", tags: "workflow", base: 1.9e6 },
+      { name: "leave.leave_approved", desc: "Leave approved by manager", source: "server", owner: "Leave", tags: "workflow", base: 1.5e6 },
+      { name: "payroll.month_run_started", desc: "Payroll run started for cycle", source: "server", owner: "Payroll", tags: "payroll", base: 890e3 },
+      { name: "payroll.month_run_completed", desc: "Payroll run finished", source: "server", owner: "Payroll", tags: "payroll", base: 860e3 },
+      { name: "payroll.salary_slip_generated", desc: "Payslip PDF / view generated", source: "server", owner: "Payroll", tags: "payroll", base: 5.4e6 },
+      { name: "payout.bulk_initiated", desc: "Bulk payout batch started", source: "server", owner: "Payments", tags: "payments", base: 420e3 },
+      { name: "payout.upi_success", desc: "UPI staff payout success", source: "server", owner: "Payments", tags: "payments", base: 1.1e6 },
+      { name: "subscription.checkout_started", desc: "Paywall checkout opened", source: "server", owner: "Growth", tags: "revenue", base: 380e3 },
+      { name: "subscription.trial_started", desc: "Trial subscription started", source: "server", owner: "Growth", tags: "revenue", base: 95e3 },
+      { name: "subscription.purchase_completed", desc: "Paid subscription success", source: "server", owner: "Growth", tags: "revenue", base: 72e3 },
+      { name: "subscription.renewal_completed", desc: "Renewal payment success", source: "server", owner: "Growth", tags: "revenue", base: 41e3 },
+      { name: "geo.tracking_session_started", desc: "Geo live tracking session started", source: "server", owner: "Geo", tags: "geo", base: 2.1e6 },
+      { name: "geo.order_checkout_started", desc: "Geo SKU checkout started", source: "server", owner: "Geo", tags: "geo", base: 58e3 },
+      { name: "geo.order_paid", desc: "Geo order payment captured", source: "server", owner: "Geo", tags: "geo", base: 44e3 },
+      { name: "loan.advance_requested", desc: "Staff advance request created", source: "server", owner: "Loans", tags: "credit", base: 120e3 },
+      { name: "notification.push_sent", desc: "Push accepted by provider", source: "server", owner: "Notifications", tags: "engagement", base: 28e6 },
+      { name: "rbac.permission_granted", desc: "RBAC permission attached to user", source: "server", owner: "Platform", tags: "admin", base: 210e3 },
+      { name: "reimbursement.tab_opened", desc: "User opened reimbursement area", source: "client", owner: "Reimbursement", tags: "feature", base: 3.4e6 },
+      { name: "reimbursement.template_created", desc: "Employer created reimbursement template", source: "server", owner: "Reimbursement", tags: "feature", base: 410e3 },
+      { name: "reimbursement.claim_draft_saved", desc: "Employee saved claim draft", source: "server", owner: "Reimbursement", tags: "feature", base: 180e3 },
+      { name: "reimbursement.claim_submitted", desc: "Employee submitted a claim", source: "server", owner: "Reimbursement", tags: "feature", base: 1.18e6 },
+      { name: "reimbursement.claim_accepted", desc: "Employer accepted a claim", source: "server", owner: "Reimbursement", tags: "feature", base: 920e3 },
+      { name: "reimbursement.claim_rejected", desc: "Employer rejected a claim", source: "server", owner: "Reimbursement", tags: "feature", base: 190e3 },
+      { name: "reimbursement.summary_report_downloaded", desc: "Downloaded reimbursement summary", source: "server", owner: "Reimbursement", tags: "feature", base: 220e3 },
+      { name: "reimbursement.admin_bulk_export", desc: "Admin bulk export reimbursement", source: "server", owner: "Reimbursement", tags: "feature", base: 12e3 },
+    ];
+
+    const COUNTRY_MULT = { IN: 1, BD: 0.32 };
+
+    let rng = mulberry32(20260412);
+    const rand = () => rng();
+
+    function stateParams() {
+      const country = document.getElementById("filterCountry").value;
+      const rangeDays = +document.getElementById("filterRange").value;
+      return {
+        country,
+        rangeDays,
+        cMult: COUNTRY_MULT[country] ?? 1,
+        rMult: rangeDays / 7,
+      };
+    }
+
+    function jitter(base, spread = 0.22) {
+      return base * (1 - spread + rand() * spread * 2);
+    }
+
+    function splitPlatforms(total, source, rnd) {
+      if (source === "server") {
+        const api = Math.round(total * (0.88 + rnd * 0.1));
+        return { android: 0, ios: 0, web: 0, server: api };
+      }
+      const r1 = 0.35 + rnd * 0.2;
+      const r2 = 0.28 + rnd * 0.18;
+      const r3 = Math.max(0.08, 1 - r1 - r2);
+      const android = Math.round(total * r1);
+      const ios = Math.round(total * r2);
+      const web = Math.max(0, total - android - ios);
+      return { android, ios, web, server: 0 };
+    }
+
+    function healthStatus(total, name) {
+      if (total === 0) return "bad";
+      const warnFloor = name.includes("reimbursement.") ? 5000 : name.startsWith("client.") ? 1e6 : 1000;
+      if (total < warnFloor) return "warn";
+      return "ok";
+    }
+
+    function buildHealthRows() {
+      const { cMult, rMult } = stateParams();
+      return EVENT_CATALOG.map((e) => {
+        let total = Math.round(jitter(e.base) * cMult * rMult);
+        if (e.name === "reimbursement.admin_bulk_export") total = Math.round(total * (0.3 + rand() * 0.5));
+        const plat = splitPlatforms(total, e.source, rand());
+        const status = healthStatus(total, e.name);
+        const delta = -15 + rand() * 30;
+        return { ...e, total, ...plat, status, delta: Math.round(delta * 10) / 10 };
+      });
+    }
+
+    function buildTrendSeries() {
+      const { rangeDays, cMult, rMult } = stateParams();
+      const n = Math.min(rangeDays, 30);
+      const labels = [];
+      const now = new Date();
+      for (let i = n - 1; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        labels.push(`${d.getMonth() + 1}/${d.getDate()}`);
+      }
+      const baseA = 3.4e6 * cMult * rMult * (0.85 / n);
+      const baseB = 1.18e6 * cMult * rMult * (0.85 / n);
+      const baseC = 410e3 * cMult * rMult * (0.85 / n);
+      const a = [], b = [], c = [];
+      let wa = 1, wb = 1, wc = 1;
+      for (let i = 0; i < n; i++) {
+        wa = wa * (0.92 + rand() * 0.16);
+        wb = wb * (0.9 + rand() * 0.18);
+        wc = wc * (0.88 + rand() * 0.2);
+        a.push(Math.max(120, Math.round(baseA * wa * (50 + i))));
+        b.push(Math.max(40, Math.round(baseB * wb * (40 + i * 0.8))));
+        c.push(Math.max(20, Math.round(baseC * wc * (35 + i * 0.6))));
+      }
+      return { labels, series: { tab: a, claim: b, template: c } };
+    }
+
+    function buildFunnel() {
+      const { cMult, rMult } = stateParams();
+      const m = cMult * rMult;
+      const open = Math.round(jitter(540e3) * m);
+      const tmpl = Math.round(open * (0.22 + rand() * 0.12));
+      const subm = Math.round(tmpl * (0.55 + rand() * 0.15));
+      const acc = Math.round(subm * (0.78 + rand() * 0.12));
+      const dl = Math.round(acc * (0.22 + rand() * 0.1));
+      const steps = [
+        { step: "reimbursement.tab_opened", count: open },
+        { step: "reimbursement.template_created", count: tmpl },
+        { step: "reimbursement.claim_submitted", count: subm },
+        { step: "reimbursement.claim_accepted", count: acc },
+        { step: "reimbursement.summary_report_downloaded", count: dl },
+      ];
+      const base = steps[0].count || 1;
+      return steps.map((s, i) => ({
+        ...s,
+        pct: Math.round((s.count / base) * 1000) / 10,
+        stepConv: i > 0 ? Math.round((s.count / steps[i - 1].count) * 1000) / 10 : 100,
+        dropOff: i > 0 ? steps[i - 1].count - s.count : 0,
+      }));
+    }
+
+    function buildCohorts() {
+      const { cMult, rMult } = stateParams();
+      const weeks = +document.getElementById("filterRange").value === 30 ? 6 : 4;
+      const rows = [];
+      const now = new Date();
+      for (let w = weeks - 1; w >= 0; w--) {
+        const end = new Date(now);
+        end.setDate(end.getDate() - w * 7);
+        const start = new Date(end);
+        start.setDate(start.getDate() - 6);
+        const label = `${start.getMonth() + 1}/${start.getDate()}-${end.getMonth() + 1}/${end.getDate()}`;
+        const size = Math.round(jitter(180e3) * cMult * rMult * (0.85 + rand() * 0.2));
+        // Generate weekly retention rates (W0 is always 100%, then decay)
+        const retentions = [100];
+        let prev = 1;
+        for (let r = 1; r <= 4; r++) {
+          if (w + r > weeks) { retentions.push(null); continue; }
+          prev = prev * (0.4 + rand() * 0.25);
+          retentions.push(Math.round(prev * 1000) / 10);
+        }
+        rows.push({ week: label, size, retentions });
+      }
+      return rows;
+    }
+
+    const STORAGE_KEY = "pb_analytics_saved_views";
+
+    function loadSavedViews() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      // Seed defaults on first load
+      const defaults = [
+        { id: "sv_1", name: "Reimbursement funnel (IN)", type: "Funnel", created: "2026-04-13T10:00:00Z", panel: "funnel" },
+        { id: "sv_2", name: "Payroll + payout (7d window)", type: "Trend", created: "2026-04-12T10:00:00Z", panel: "trend" },
+        { id: "sv_3", name: "Geo checkout > paid", type: "Funnel", created: "2026-04-10T10:00:00Z", panel: "funnel" },
+        { id: "sv_4", name: "Auth OTP > verified", type: "Funnel", created: "2026-04-08T10:00:00Z", panel: "funnel" },
+        { id: "sv_5", name: "Leave apply > approve", type: "Cohort", created: "2026-04-06T10:00:00Z", panel: "cohort" },
+        { id: "sv_6", name: "Subscription checkout mix", type: "Trend", created: "2026-04-04T10:00:00Z", panel: "trend" },
+      ];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaults));
+      return defaults;
+    }
+
+    function persistSavedViews(views) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(views));
+    }
+
+    function addSavedView(name, type, panel) {
+      const views = loadSavedViews();
+      const id = "sv_" + Date.now();
+      views.unshift({ id, name, type, created: new Date().toISOString(), panel });
+      persistSavedViews(views);
+      renderSaved();
+      return id;
+    }
+
+    function deleteSavedView(id) {
+      const views = loadSavedViews().filter(v => v.id !== id);
+      persistSavedViews(views);
+      renderSaved();
+    }
+
+    function formatViewDate(iso) {
+      const d = new Date(iso);
+      const now = new Date();
+      const diffMs = now - d;
+      const diffDays = Math.floor(diffMs / 86400000);
+      if (diffDays === 0) return "Today";
+      if (diffDays === 1) return "Yesterday";
+      if (diffDays < 7) return `${diffDays}d ago`;
+      return d.toLocaleDateString("en-IN", { month: "short", day: "numeric" });
+    }
+
+    function viewStatus(iso) {
+      const diffDays = Math.floor((new Date() - new Date(iso)) / 86400000);
+      return diffDays <= 7 ? "active" : "stale";
+    }
+
+    function samplePayloadForEvent(name, source) {
+      const actor = {
+        auth_user_id: 900000 + Math.floor(rand() * 50000),
+        business_id: 700000 + Math.floor(rand() * 120000),
+        staff_user_id: name.includes("staff.") || name.includes("claim") ? 800000 + Math.floor(rand() * 200000) : undefined,
+      };
+      const common = {
+        event_id: `01JQ${Math.floor(rand() * 1e12).toString(16).padStart(12, "0")}`,
+        event_name: name,
+        occurred_at: new Date().toISOString(),
+        schema_version: 1,
+        source: source === "server" ? "server" : rand() > 0.45 ? "android" : rand() > 0.5 ? "ios" : "web",
+        actor,
+        properties: {},
+      };
+      if (name.startsWith("reimbursement.")) {
+        common.properties = {
+          template_id: Math.floor(rand() * 5000),
+          claim_id: name.includes("claim") ? Math.floor(rand() * 999999) : undefined,
+          amount_minor: Math.floor(rand() * 500000),
+          currency: "INR",
+          entry_point: ["bottom_nav", "search", "deeplink"][Math.floor(rand() * 3)],
+        };
+      } else if (name.startsWith("subscription.")) {
+        common.properties = { plan_code: ["PREMIUM_YEARLY", "GEO_STANDALONE", "LENS_ADDON"][Math.floor(rand() * 3)], amount_minor: Math.floor(rand() * 999999) };
+      } else if (name.startsWith("attendance.")) {
+        common.properties = { punch_id: Math.floor(rand() * 1e9), geo: rand() > 0.4 };
+      } else {
+        common.properties = { build: 51000 + Math.floor(rand() * 800), client_session_id: `sess_${Math.floor(rand() * 1e15)}` };
+      }
+      return common;
+    }
+
+    const fmt = (n) => n.toLocaleString("en-IN");
+    const fmtCompact = (n) => {
+      if (n >= 1e9) return (n / 1e9).toFixed(1) + "B";
+      if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+      if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+      return n.toString();
+    };
+
+    function badgeForSource(s) {
+      return s === "server"
+        ? '<span class="badge server">Server</span>'
+        : '<span class="badge client">Client</span>';
+    }
+
+    function statusBadge(s) {
+      if (s === "ok") return '<span class="badge ok">Healthy</span>';
+      if (s === "warn") return '<span class="badge warn">Low</span>';
+      return '<span class="badge bad">Zero</span>';
+    }
+
+    function deltaBadge(d) {
+      if (d > 0) return `<span class="delta up">+${d.toFixed(1)}%</span>`;
+      if (d < 0) return `<span class="delta down">${d.toFixed(1)}%</span>`;
+      return `<span class="delta" style="background:#f1f5f9;color:var(--muted)">0%</span>`;
+    }
+
+    const panels = ["overview", "dictionary", "health", "trend", "funnel", "cohort", "saved"];
+
+    function showPanel(id) {
+      panels.forEach((p) => {
+        document.getElementById("panel-" + p).classList.toggle("active", p === id);
+        document.querySelector(`nav button[data-panel="${p}"]`)?.classList.toggle("active", p === id);
+      });
+    }
+
+    function buildNav() {
+      const labels = [
+        ["overview", "Overview", "&#9632;"],
+        ["dictionary", "Event dictionary", "&#9776;"],
+        ["health", "Event health", "&#9829;"],
+        ["trend", "Trend", "&#9650;"],
+        ["funnel", "Funnel", "&#9660;"],
+        ["cohort", "Cohort", "&#9638;"],
+        ["saved", "Saved views", "&#9733;"],
+      ];
+      document.getElementById("sidebar").innerHTML =
+        '<div class="nav-section">Analytics</div>' +
+        labels
+          .map(
+            ([id, label, icon]) =>
+              `<button type="button" data-panel="${id}" class="${id === "overview" ? "active" : ""}"><span class="nav-icon">${icon}</span>${label}</button>`
+          )
+          .join("");
+      document.querySelectorAll("nav button").forEach((btn) => {
+        btn.addEventListener("click", () => showPanel(btn.dataset.panel));
+      });
+    }
+
+    let cachedHealth = [];
+
+    /* ── OVERVIEW ── */
+    function renderOverview() {
+      cachedHealth = buildHealthRows();
+      const totalVol = cachedHealth.reduce((s, h) => s + h.total, 0);
+      const serverVol = cachedHealth.filter(h => h.source === "server").reduce((s, h) => s + h.total, 0);
+      const clientVol = cachedHealth.filter(h => h.source === "client").reduce((s, h) => s + h.total, 0);
+      const healthy = cachedHealth.filter(h => h.status === "ok").length;
+      const warn = cachedHealth.filter(h => h.status === "warn").length;
+      const avgDelta = cachedHealth.reduce((s, h) => s + h.delta, 0) / cachedHealth.length;
+      const { rangeDays, country } = stateParams();
+
+      // Top 8 events by volume
+      const topEvents = [...cachedHealth].sort((a, b) => b.total - a.total).slice(0, 8);
+      const topMax = topEvents[0]?.total || 1;
+
+      // Build sparkline data for total volume
+      const sparkData = [];
+      for (let i = 0; i < 14; i++) {
+        sparkData.push(0.6 + rand() * 0.4);
+      }
+      // normalize
+      const sparkMax = Math.max(...sparkData);
+
+      // Source donut SVG
+      const serverPct = totalVol > 0 ? serverVol / totalVol : 0.5;
+      const clientPct = 1 - serverPct;
+      const donutR = 50, donutC = 2 * Math.PI * donutR;
+      const serverDash = serverPct * donutC;
+      const clientDash = clientPct * donutC;
+
+      // Colors for top events
+      const barColors = ['#2563eb', '#3b82f6', '#60a5fa', '#93bbfd', '#bfdbfe', '#dbeafe', '#eff6ff', '#f8fafc'];
+
+      document.getElementById("panel-overview").innerHTML = `
+        <h2>Overview <span class="meta-pill">${country} &middot; ${rangeDays}d</span></h2>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="label">Total event volume</div>
+            <div class="value">${fmtCompact(totalVol)} ${deltaBadge(avgDelta)}</div>
+            <svg class="sparkline-container" viewBox="0 0 100 30" preserveAspectRatio="none" style="position:absolute;bottom:0;right:0;width:100px;height:30px;opacity:0.15">
+              <polyline fill="none" stroke="var(--accent)" stroke-width="2"
+                points="${sparkData.map((v, i) => `${(i / (sparkData.length - 1)) * 100},${30 - (v / sparkMax) * 28}`).join(' ')}" />
+            </svg>
+          </div>
+          <div class="stat-card">
+            <div class="label">Distinct events</div>
+            <div class="value">${cachedHealth.length}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Healthy / Warning</div>
+            <div class="value"><span style="color:var(--ok)">${healthy}</span> <span style="font-size:14px;color:var(--muted)">/</span> <span style="color:var(--warn)">${warn}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Avg daily volume</div>
+            <div class="value">${fmtCompact(Math.round(totalVol / rangeDays))}</div>
+          </div>
+        </div>
+        <div class="overview-grid">
+          <div class="card">
+            <div class="card-title">Top events by volume</div>
+            ${topEvents.map((e, i) => `
+              <div class="top-event-row">
+                <div class="rank">${i + 1}</div>
+                <div class="ev-name">${e.name}</div>
+                <div class="bar-wrap">
+                  <div class="bar-fill" style="width:${(e.total / topMax * 100).toFixed(1)}%;background:${barColors[i] || barColors[7]}"></div>
+                  <span class="bar-label">${fmtCompact(e.total)}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="card">
+            <div class="card-title">Source breakdown</div>
+            <div class="donut-container">
+              <svg width="130" height="130" viewBox="0 0 130 130">
+                <circle cx="65" cy="65" r="${donutR}" fill="none" stroke="#e2e8f0" stroke-width="18" />
+                <circle cx="65" cy="65" r="${donutR}" fill="none" stroke="#2563eb" stroke-width="18"
+                  stroke-dasharray="${serverDash} ${donutC}" stroke-dashoffset="${donutC * 0.25}"
+                  stroke-linecap="round" style="transition:stroke-dasharray 0.5s" />
+                <circle cx="65" cy="65" r="${donutR}" fill="none" stroke="#8b5cf6" stroke-width="18"
+                  stroke-dasharray="${clientDash} ${donutC}" stroke-dashoffset="${donutC * 0.25 - serverDash}"
+                  stroke-linecap="round" style="transition:stroke-dasharray 0.5s" />
+                <text x="65" y="62" text-anchor="middle" font-size="16" font-weight="700" fill="var(--text)">${fmtCompact(totalVol)}</text>
+                <text x="65" y="78" text-anchor="middle" font-size="10" fill="var(--muted)">total</text>
+              </svg>
+              <div class="donut-legend">
+                <div class="donut-legend-item">
+                  <div class="donut-legend-dot" style="background:#2563eb"></div>
+                  <div>Server <strong>${(serverPct * 100).toFixed(1)}%</strong><br><span style="font-size:11px;color:var(--muted)">${fmtCompact(serverVol)}</span></div>
+                </div>
+                <div class="donut-legend-item">
+                  <div class="donut-legend-dot" style="background:#8b5cf6"></div>
+                  <div>Client <strong>${(clientPct * 100).toFixed(1)}%</strong><br><span style="font-size:11px;color:var(--muted)">${fmtCompact(clientVol)}</span></div>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:16px">
+              <div class="card-title">Volume by owner team</div>
+              ${(() => {
+                const teams = {};
+                cachedHealth.forEach(h => { teams[h.owner] = (teams[h.owner] || 0) + h.total; });
+                const sorted = Object.entries(teams).sort((a, b) => b[1] - a[1]).slice(0, 5);
+                const tMax = sorted[0]?.[1] || 1;
+                return sorted.map(([team, vol]) => `
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px">
+                    <span style="width:100px;flex-shrink:0;color:var(--muted)">${team}</span>
+                    <div style="flex:1;height:6px;background:#f1f5f9;border-radius:3px;overflow:hidden">
+                      <div style="width:${(vol / tMax * 100).toFixed(1)}%;height:100%;background:linear-gradient(90deg,#2563eb,#7c3aed);border-radius:3px"></div>
+                    </div>
+                    <span style="font-size:11px;color:var(--muted);width:50px;text-align:right">${fmtCompact(vol)}</span>
+                  </div>
+                `).join('');
+              })()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ── DICTIONARY ── */
+    function renderDictionary() {
+      const q = (document.getElementById("globalSearch")?.value || "").trim().toLowerCase();
+      const filtered = EVENT_CATALOG.filter((e) => !q || e.name.toLowerCase().includes(q));
+      const rows = filtered
+        .map(
+          (e) => `<tr data-name="${e.name}">
+        <td class="mono"><button type="button" class="link-btn" data-ev="${e.name}">${e.name}</button></td>
+        <td>${e.desc}</td>
+        <td>${badgeForSource(e.source)}</td>
+        <td><span style="color:var(--muted)">${e.owner}</span> &middot; <span class="mono" style="font-size:11px;color:var(--muted)">${e.tags}</span></td>
+      </tr>`
+        )
+        .join("");
+      document.getElementById("panel-dictionary").innerHTML = `
+        <h2>Event dictionary <span class="meta-pill">${filtered.length} / ${EVENT_CATALOG.length} shown</span></h2>
+        <div class="card">
+          <div class="toolbar">
+            <button type="button" class="secondary" id="btnFilterReimb">Filter: reimbursement.*</button>
+            <button type="button" class="secondary" id="btnFilterClear">Show all</button>
+          </div>
+          <table>
+            <thead><tr><th>Event name</th><th>Description</th><th>Source</th><th>Owner / tags</th></tr></thead>
+            <tbody id="dictBody">${rows}</tbody>
+          </table>
+          <p class="hint">Click an event name for sample JSON. Header search filters this list.</p>
+        </div>`;
+      document.getElementById("dictBody").addEventListener("click", (ev) => {
+        const btn = ev.target.closest(".link-btn");
+        if (!btn) return;
+        openDrawer(btn.dataset.ev);
+      });
+      document.getElementById("btnFilterReimb").addEventListener("click", () => {
+        document.getElementById("globalSearch").value = "reimbursement.";
+        applyGlobalSearch();
+      });
+      document.getElementById("btnFilterClear").addEventListener("click", () => {
+        document.getElementById("globalSearch").value = "";
+        applyGlobalSearch();
+      });
+    }
+
+    function openDrawer(eventName) {
+      const e = EVENT_CATALOG.find((x) => x.name === eventName);
+      document.getElementById("drawerTitle").textContent = eventName;
+      document.getElementById("drawerDesc").textContent = e ? e.desc : "";
+      const example = samplePayloadForEvent(eventName, e?.source || "server");
+      document.getElementById("drawerJson").textContent = JSON.stringify(example, null, 2);
+      document.getElementById("backdrop").classList.add("open");
+      document.getElementById("drawer").classList.add("open");
+    }
+
+    function closeDrawer() {
+      document.getElementById("backdrop").classList.remove("open");
+      document.getElementById("drawer").classList.remove("open");
+    }
+
+    /* ── HEALTH ── */
+    let healthSortCol = "total";
+    let healthSortDir = -1;
+
+    function renderHealth() {
+      cachedHealth = buildHealthRows();
+      // Sort
+      cachedHealth.sort((a, b) => {
+        let va = a[healthSortCol], vb = b[healthSortCol];
+        if (typeof va === "string") return healthSortDir * va.localeCompare(vb);
+        return healthSortDir * (va - vb);
+      });
+
+      const totalVol = cachedHealth.reduce((s, h) => s + h.total, 0);
+      const warn = cachedHealth.filter((h) => h.status === "warn").length;
+      const bad = cachedHealth.filter((h) => h.status === "bad").length;
+      const maxVol = Math.max(...cachedHealth.map(h => h.total), 1);
+      const rows = cachedHealth
+        .map((h) => {
+          const plat =
+            h.source === "server"
+              ? `<td colspan="3" class="mono" style="text-align:center;color:var(--muted)">-</td><td class="mono">${fmt(h.server)}</td>`
+              : `<td class="mono">${fmt(h.android)}</td><td class="mono">${fmt(h.ios)}</td><td class="mono">${fmt(h.web)}</td><td class="mono">-</td>`;
+          return `<tr data-hname="${h.name}">
+        <td class="mono" style="max-width:260px"><div>${h.name}</div><div class="mini-bar" style="width:${(h.total / maxVol * 100).toFixed(1)}%;background:${h.status === 'ok' ? 'var(--accent)' : h.status === 'warn' ? 'var(--warn)' : 'var(--bad)'}"></div></td>
+        <td class="mono" style="font-weight:600">${fmt(h.total)}</td>
+        <td>${deltaBadge(h.delta)}</td>
+        ${plat}
+        <td>${statusBadge(h.status)}</td>
+      </tr>`;
+        })
+        .join("");
+      const { rangeDays, country } = stateParams();
+      const sortArrow = (col) => healthSortCol === col ? (healthSortDir > 0 ? ' <span class="sort-arrow">&#9650;</span>' : ' <span class="sort-arrow">&#9660;</span>') : '';
+      document.getElementById("panel-health").innerHTML = `
+        <h2>Event health <span class="meta-pill">${country} &middot; ${rangeDays}d</span></h2>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="label">Total volume</div><div class="value">${fmtCompact(totalVol)}</div></div>
+          <div class="stat-card"><div class="label">Distinct events</div><div class="value">${cachedHealth.length}</div></div>
+          <div class="stat-card"><div class="label">Low volume</div><div class="value" style="color:var(--warn)">${warn}</div></div>
+          <div class="stat-card"><div class="label">Zero volume</div><div class="value" style="color:var(--bad)">${bad}</div></div>
+        </div>
+        <div class="card">
+          <div class="toolbar">
+            <input type="search" id="healthSearch" placeholder="Filter events..." />
+            <span class="hint" style="margin:0">Click column headers to sort</span>
+          </div>
+          <table>
+            <thead><tr>
+              <th data-sort="name">Event${sortArrow('name')}</th>
+              <th data-sort="total">Total${sortArrow('total')}</th>
+              <th data-sort="delta">Change${sortArrow('delta')}</th>
+              <th>Android</th><th>iOS</th><th>Web</th><th>Server</th>
+              <th data-sort="status">Status${sortArrow('status')}</th>
+            </tr></thead>
+            <tbody id="healthBody">${rows}</tbody>
+          </table>
+        </div>`;
+      document.getElementById("healthSearch").addEventListener("input", (ev) => {
+        const q = ev.target.value.trim().toLowerCase();
+        document.querySelectorAll("#healthBody tr").forEach((tr) => {
+          const n = tr.dataset.hname.toLowerCase();
+          tr.style.display = !q || n.includes(q) ? "" : "none";
+        });
+      });
+      document.querySelectorAll("#panel-health th[data-sort]").forEach(th => {
+        th.addEventListener("click", () => {
+          const col = th.dataset.sort;
+          if (healthSortCol === col) healthSortDir *= -1;
+          else { healthSortCol = col; healthSortDir = col === "name" ? 1 : -1; }
+          renderHealth();
+        });
+      });
+    }
+
+    /* ── TREND (SVG line/area chart) ── */
+    function renderTrend() {
+      const { labels, series } = buildTrendSeries();
+      const { rangeDays, country } = stateParams();
+      const n = labels.length;
+      const allVals = [...series.tab, ...series.claim, ...series.template];
+      const max = Math.max(...allVals, 1);
+      const min = Math.min(...allVals);
+
+      // SVG dimensions
+      const W = 900, H = 280, padL = 60, padR = 20, padT = 20, padB = 40;
+      const chartW = W - padL - padR;
+      const chartH = H - padT - padB;
+
+      function x(i) { return padL + (i / (n - 1)) * chartW; }
+      function y(v) { return padT + chartH - ((v - min * 0.8) / (max - min * 0.8)) * chartH; }
+
+      function polyline(data) {
+        return data.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+      }
+      function areaPath(data) {
+        let d = `M ${x(0).toFixed(1)},${y(data[0]).toFixed(1)}`;
+        for (let i = 1; i < data.length; i++) d += ` L ${x(i).toFixed(1)},${y(data[i]).toFixed(1)}`;
+        d += ` L ${x(data.length - 1).toFixed(1)},${(padT + chartH).toFixed(1)}`;
+        d += ` L ${x(0).toFixed(1)},${(padT + chartH).toFixed(1)} Z`;
+        return d;
+      }
+      function smoothLine(data) {
+        if (data.length < 2) return '';
+        let d = `M ${x(0).toFixed(1)},${y(data[0]).toFixed(1)}`;
+        for (let i = 1; i < data.length; i++) {
+          const cx1 = ((x(i - 1) + x(i)) / 2).toFixed(1);
+          const cy1 = y(data[i - 1]).toFixed(1);
+          const cx2 = ((x(i - 1) + x(i)) / 2).toFixed(1);
+          const cy2 = y(data[i]).toFixed(1);
+          d += ` C ${cx1},${cy1} ${cx2},${cy2} ${x(i).toFixed(1)},${y(data[i]).toFixed(1)}`;
+        }
+        return d;
+      }
+      function smoothArea(data) {
+        let d = smoothLine(data);
+        d += ` L ${x(data.length - 1).toFixed(1)},${(padT + chartH).toFixed(1)}`;
+        d += ` L ${x(0).toFixed(1)},${(padT + chartH).toFixed(1)} Z`;
+        return d;
+      }
+
+      // Y-axis ticks
+      const yTicks = 5;
+      const yStep = (max - min * 0.8) / yTicks;
+      let gridLines = '';
+      let yLabels = '';
+      for (let i = 0; i <= yTicks; i++) {
+        const val = min * 0.8 + yStep * i;
+        const yy = y(val);
+        gridLines += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="#e2e8f0" stroke-width="1" />`;
+        yLabels += `<text x="${padL - 8}" y="${yy + 4}" text-anchor="end" fill="#94a3b8" font-size="10" font-family="var(--mono)">${fmtCompact(Math.round(val))}</text>`;
+      }
+
+      // X-axis labels (show every Nth)
+      const xStep = n <= 8 ? 1 : n <= 16 ? 2 : 3;
+      let xLabels = '';
+      for (let i = 0; i < n; i += xStep) {
+        xLabels += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10">${labels[i]}</text>`;
+      }
+
+      // Hover overlay rects
+      let hoverRects = '';
+      for (let i = 0; i < n; i++) {
+        const rx = i === 0 ? padL : (x(i - 1) + x(i)) / 2;
+        const rw = i === 0 || i === n - 1 ? chartW / n / 2 + (i === 0 ? padL - rx : 0) : (x(i + 1) - x(i - 1)) / 2;
+        hoverRects += `<rect x="${rx}" y="${padT}" width="${Math.max(rw, 1)}" height="${chartH}" fill="transparent" data-idx="${i}" class="hover-zone" />`;
+      }
+
+      const svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="gradA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563eb" stop-opacity="0.2"/><stop offset="100%" stop-color="#2563eb" stop-opacity="0.02"/></linearGradient>
+          <linearGradient id="gradB" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.15"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.02"/></linearGradient>
+          <linearGradient id="gradC" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity="0.15"/><stop offset="100%" stop-color="#10b981" stop-opacity="0.02"/></linearGradient>
+        </defs>
+        ${gridLines}
+        ${yLabels}
+        ${xLabels}
+        <path d="${smoothArea(series.tab)}" fill="url(#gradA)" />
+        <path d="${smoothArea(series.claim)}" fill="url(#gradB)" />
+        <path d="${smoothArea(series.template)}" fill="url(#gradC)" />
+        <path d="${smoothLine(series.tab)}" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" />
+        <path d="${smoothLine(series.claim)}" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round" />
+        <path d="${smoothLine(series.template)}" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" />
+        <line id="crosshair" x1="0" y1="${padT}" x2="0" y2="${padT + chartH}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3" opacity="0" />
+        ${series.tab.map((_, i) => `
+          <circle class="dot dot-a" cx="${x(i)}" cy="${y(series.tab[i])}" r="0" fill="#2563eb" />
+          <circle class="dot dot-b" cx="${x(i)}" cy="${y(series.claim[i])}" r="0" fill="#8b5cf6" />
+          <circle class="dot dot-c" cx="${x(i)}" cy="${y(series.template[i])}" r="0" fill="#10b981" />
+        `).join('')}
+        ${hoverRects}
+      </svg>`;
+
+      // Summary stats
+      const tabTotal = series.tab.reduce((a, b) => a + b, 0);
+      const claimTotal = series.claim.reduce((a, b) => a + b, 0);
+      const templateTotal = series.template.reduce((a, b) => a + b, 0);
+      const tabDelta = n > 1 ? ((series.tab[n-1] - series.tab[0]) / series.tab[0] * 100) : 0;
+      const claimDelta = n > 1 ? ((series.claim[n-1] - series.claim[0]) / series.claim[0] * 100) : 0;
+
+      document.getElementById("panel-trend").innerHTML = `
+        <h2>Trend report <span class="meta-pill">${country} &middot; ${rangeDays}d</span></h2>
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat-card">
+            <div class="label">Tab opened (total)</div>
+            <div class="value">${fmtCompact(tabTotal)} ${deltaBadge(tabDelta)}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Claims submitted</div>
+            <div class="value">${fmtCompact(claimTotal)} ${deltaBadge(claimDelta)}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Templates created</div>
+            <div class="value">${fmtCompact(templateTotal)}</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="toolbar">
+            <input type="text" id="trendTitle" value="Reimbursement mix - demo" style="flex:1;min-width:200px" />
+            <button type="button" class="secondary" id="btnTrendRefresh">Redraw</button>
+            <button type="button" id="btnSaveTrend">Save view</button>
+          </div>
+          <div class="svg-chart-container" id="trendChartContainer">
+            <div class="chart-tooltip" id="trendTooltip"></div>
+            ${svg}
+          </div>
+          <div class="legend">
+            <span>reimbursement.tab_opened</span>
+            <span class="l2">reimbursement.claim_submitted</span>
+            <span class="l3">reimbursement.template_created</span>
+          </div>
+        </div>`;
+
+      // Hover interactions
+      const container = document.getElementById("trendChartContainer");
+      const tooltip = document.getElementById("trendTooltip");
+      const svgEl = container.querySelector("svg");
+      const crosshair = svgEl.querySelector("#crosshair");
+      const dotsA = svgEl.querySelectorAll(".dot-a");
+      const dotsB = svgEl.querySelectorAll(".dot-b");
+      const dotsC = svgEl.querySelectorAll(".dot-c");
+
+      container.addEventListener("mouseleave", () => {
+        tooltip.classList.remove("visible");
+        crosshair.setAttribute("opacity", "0");
+        dotsA.forEach(d => d.setAttribute("r", "0"));
+        dotsB.forEach(d => d.setAttribute("r", "0"));
+        dotsC.forEach(d => d.setAttribute("r", "0"));
+      });
+
+      svgEl.querySelectorAll(".hover-zone").forEach(rect => {
+        rect.addEventListener("mouseenter", (ev) => {
+          const idx = +rect.dataset.idx;
+          crosshair.setAttribute("x1", x(idx));
+          crosshair.setAttribute("x2", x(idx));
+          crosshair.setAttribute("opacity", "1");
+
+          dotsA.forEach((d, i) => d.setAttribute("r", i === idx ? "4" : "0"));
+          dotsB.forEach((d, i) => d.setAttribute("r", i === idx ? "4" : "0"));
+          dotsC.forEach((d, i) => d.setAttribute("r", i === idx ? "4" : "0"));
+
+          tooltip.innerHTML = `
+            <div class="tt-date">${labels[idx]}</div>
+            <div class="tt-row"><div class="tt-dot" style="background:#2563eb"></div><span>Tab opened</span><span class="tt-val">${fmt(series.tab[idx])}</span></div>
+            <div class="tt-row"><div class="tt-dot" style="background:#8b5cf6"></div><span>Claims</span><span class="tt-val">${fmt(series.claim[idx])}</span></div>
+            <div class="tt-row"><div class="tt-dot" style="background:#10b981"></div><span>Templates</span><span class="tt-val">${fmt(series.template[idx])}</span></div>
+          `;
+          tooltip.classList.add("visible");
+
+          // Position tooltip
+          const containerRect = container.getBoundingClientRect();
+          const svgRect = svgEl.getBoundingClientRect();
+          const scale = svgRect.width / W;
+          const px = x(idx) * scale + svgRect.left - containerRect.left;
+          const py = Math.min(y(series.tab[idx]), y(series.claim[idx]), y(series.template[idx])) * scale;
+          tooltip.style.left = (px + 14) + "px";
+          tooltip.style.top = (py - 10) + "px";
+          // Flip if near right edge
+          if (px > containerRect.width * 0.7) {
+            tooltip.style.left = (px - tooltip.offsetWidth - 14) + "px";
+          }
+        });
+      });
+
+      document.getElementById("btnTrendRefresh").addEventListener("click", () => {
+        rng = mulberry32(Math.floor(Date.now() % 1e9));
+        renderTrend();
+      });
+      document.getElementById("btnSaveTrend").addEventListener("click", () => {
+        const title = document.getElementById("trendTitle")?.value || "Trend view";
+        addSavedView(title, "Trend", "trend");
+        document.getElementById("btnSaveTrend").textContent = "Saved!";
+        setTimeout(() => { document.getElementById("btnSaveTrend").textContent = "Save view"; }, 1500);
+      });
+    }
+
+    /* ── FUNNEL ── */
+    function renderFunnel() {
+      const funnel = buildFunnel();
+      const base = funnel[0].count || 1;
+      const colors = ['#2563eb', '#3b82f6', '#6366f1', '#8b5cf6', '#a78bfa'];
+
+      let stepsHtml = '';
+      funnel.forEach((f, i) => {
+        const w = Math.max(3, (f.count / base) * 100);
+        stepsHtml += `
+          <div class="funnel-step">
+            <div class="label">
+              <span class="step-name"><span class="mono">${f.step}</span></span>
+              <span class="step-meta">${fmt(f.count)} &middot; <strong>${f.pct}%</strong> of start</span>
+            </div>
+            <div class="funnel-bar-wrapper">
+              <div class="funnel-bar" style="width:${w}%;background:${colors[i] || colors[4]}">${w > 15 ? fmt(f.count) : ''}</div>
+            </div>
+          </div>`;
+        if (i < funnel.length - 1) {
+          const next = funnel[i + 1];
+          stepsHtml += `
+            <div class="funnel-connector">
+              <span>Step conversion: <strong>${next.stepConv}%</strong></span>
+              <span class="drop">&#x2193; ${fmtCompact(next.dropOff)} dropped</span>
+            </div>`;
+        }
+      });
+
+      const overallConv = funnel.length > 1 ? funnel[funnel.length - 1].pct : 100;
+      const { country, rangeDays } = stateParams();
+
+      document.getElementById("panel-funnel").innerHTML = `
+        <h2>Funnel report <span class="meta-pill">${country} &middot; ${rangeDays}d</span></h2>
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat-card">
+            <div class="label">Funnel start</div>
+            <div class="value">${fmtCompact(funnel[0].count)}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Funnel end</div>
+            <div class="value">${fmtCompact(funnel[funnel.length - 1].count)}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Overall conversion</div>
+            <div class="value" style="color:${overallConv > 5 ? 'var(--ok)' : 'var(--warn)'}">${overallConv}%</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="toolbar">
+            <input type="text" value="Reimbursement activation" style="flex:1;min-width:180px" />
+            <button type="button" class="secondary" id="btnFunnelRefresh">Resample</button>
+            <button type="button" id="btnSaveFunnel">Save view</button>
+          </div>
+          ${stepsHtml}
+        </div>`;
+      document.getElementById("btnFunnelRefresh").addEventListener("click", () => {
+        rng = mulberry32(Math.floor(Date.now() % 1e9));
+        renderFunnel();
+      });
+      document.getElementById("btnSaveFunnel").addEventListener("click", () => {
+        const { country, rangeDays } = stateParams();
+        addSavedView(`Reimbursement funnel (${country}, ${rangeDays}d)`, "Funnel", "funnel");
+        document.getElementById("btnSaveFunnel").textContent = "Saved!";
+        setTimeout(() => { document.getElementById("btnSaveFunnel").textContent = "Save view"; }, 1500);
+      });
+    }
+
+    /* ── COHORT HEATMAP ── */
+    function renderCohort() {
+      const rows = buildCohorts();
+      const { country, rangeDays } = stateParams();
+      const maxWeeks = 5;
+      const weekHeaders = ['W0', 'W1', 'W2', 'W3', 'W4'];
+
+      // Determine grid columns
+      const cols = 1 + maxWeeks; // label + weeks
+      let gridHtml = '';
+
+      // Header row
+      gridHtml += `<div class="cohort-header" style="grid-column:1">Cohort</div>`;
+      for (let w = 0; w < maxWeeks; w++) {
+        gridHtml += `<div class="cohort-header">${weekHeaders[w]}</div>`;
+      }
+
+      // Data rows
+      rows.forEach(row => {
+        gridHtml += `<div class="cohort-label">${row.week}<span class="cohort-size">${fmtCompact(row.size)} users</span></div>`;
+        for (let w = 0; w < maxWeeks; w++) {
+          const val = row.retentions[w];
+          if (val === null || val === undefined) {
+            gridHtml += `<div class="cohort-cell" style="background:#f8fafc;color:#cbd5e1">-</div>`;
+          } else {
+            // Color intensity based on value
+            const intensity = val / 100;
+            const r = Math.round(37 + (241 - 37) * (1 - intensity));
+            const g = Math.round(99 + (245 - 99) * (1 - intensity));
+            const b = Math.round(235 + (249 - 235) * (1 - intensity));
+            const textColor = intensity > 0.5 ? '#fff' : '#1e293b';
+            gridHtml += `<div class="cohort-cell" style="background:rgb(${r},${g},${b});color:${textColor}" title="${row.week} ${weekHeaders[w]}: ${val}%">${val}%</div>`;
+          }
+        }
+      });
+
+      document.getElementById("panel-cohort").innerHTML = `
+        <h2>Cohort report <span class="meta-pill">${country}</span></h2>
+        <div class="card">
+          <div class="toolbar">
+            <label>Start event <select id="cohortStart"><option>reimbursement.claim_accepted</option><option>subscription.purchase_completed</option><option>org.organization_created</option></select></label>
+            <label>Return event <select id="cohortReturn"><option>attendance.punch_in_success</option><option>client.app_opened</option><option>payroll.month_run_started</option></select></label>
+            <button type="button" class="secondary" id="btnCohortRefresh">Resample</button>
+            <button type="button" id="btnSaveCohort">Save view</button>
+          </div>
+          <p class="hint">Weekly retention heatmap. Darker = higher retention rate. Hover cells for details.</p>
+          <div class="cohort-grid" style="grid-template-columns:180px repeat(${maxWeeks}, 1fr);max-width:800px">
+            ${gridHtml}
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;margin-top:14px;font-size:11px;color:var(--muted)">
+            <span>Low</span>
+            <div style="display:flex;gap:2px">
+              ${[0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1.0].map(v => {
+                const r = Math.round(37 + (241 - 37) * (1 - v));
+                const g = Math.round(99 + (245 - 99) * (1 - v));
+                const b = Math.round(235 + (249 - 235) * (1 - v));
+                return `<div style="width:20px;height:12px;border-radius:2px;background:rgb(${r},${g},${b})"></div>`;
+              }).join('')}
+            </div>
+            <span>High</span>
+          </div>
+        </div>`;
+      document.getElementById("btnCohortRefresh").addEventListener("click", () => {
+        rng = mulberry32(Math.floor(Date.now() % 1e9));
+        renderCohort();
+      });
+      document.getElementById("btnSaveCohort").addEventListener("click", () => {
+        const { country } = stateParams();
+        addSavedView(`Cohort retention (${country})`, "Cohort", "cohort");
+        document.getElementById("btnSaveCohort").textContent = "Saved!";
+        setTimeout(() => { document.getElementById("btnSaveCohort").textContent = "Save view"; }, 1500);
+      });
+    }
+
+    /* ── SAVED VIEWS ── */
+    function renderSaved() {
+      const views = loadSavedViews();
+      const rows = views
+        .map(
+          (s) => {
+            const st = viewStatus(s.created);
+            const typeBg = s.type === 'Funnel' ? '#ede9fe' : s.type === 'Trend' ? '#dbeafe' : '#dcfce7';
+            const typeColor = s.type === 'Funnel' ? '#5b21b6' : s.type === 'Trend' ? '#1d4ed8' : '#16a34a';
+            return `<tr>
+              <td style="font-weight:500">${s.name}</td>
+              <td><span class="badge" style="background:${typeBg};color:${typeColor}">${s.type}</span></td>
+              <td style="color:var(--muted)">${formatViewDate(s.created)}</td>
+              <td>
+                <span class="badge ${st === 'active' ? 'ok' : 'warn'}">${st === 'active' ? 'Active' : 'Stale'}</span>
+              </td>
+              <td>
+                <button type="button" class="secondary sv-open" data-panel="${s.panel || 'overview'}" style="padding:4px 10px;font-size:12px">Open</button>
+                <button type="button" class="secondary sv-delete" data-id="${s.id}" style="padding:4px 10px;font-size:12px;color:var(--bad);border-color:#fecaca">Delete</button>
+              </td>
+            </tr>`;
+          }
+        )
+        .join("");
+      document.getElementById("panel-saved").innerHTML = `
+        <h2>Saved views <span class="meta-pill">${views.length} views</span></h2>
+        <div class="card">
+          <div class="toolbar">
+            <button type="button" class="secondary" id="btnAddView">+ New view</button>
+            <button type="button" class="secondary" id="btnClearStale" style="color:var(--warn);border-color:#fde68a">Clear stale</button>
+            <button type="button" class="secondary" id="btnResetViews" style="font-size:12px;color:var(--muted)">Reset to defaults</button>
+          </div>
+          <table>
+            <thead><tr><th>Name</th><th>Type</th><th>Saved</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="savedBody">${rows}</tbody>
+          </table>
+          <p class="hint">Views are persisted in localStorage. Older than 7 days = stale.</p>
+        </div>`;
+
+      // Wire up delete buttons
+      document.querySelectorAll(".sv-delete").forEach(btn => {
+        btn.addEventListener("click", () => {
+          deleteSavedView(btn.dataset.id);
+        });
+      });
+
+      // Wire up open buttons
+      document.querySelectorAll(".sv-open").forEach(btn => {
+        btn.addEventListener("click", () => {
+          showPanel(btn.dataset.panel);
+        });
+      });
+
+      // New view (manual)
+      document.getElementById("btnAddView")?.addEventListener("click", () => {
+        const name = prompt("View name:", "My custom view");
+        if (!name) return;
+        const type = prompt("Type (Trend / Funnel / Cohort):", "Trend");
+        if (!type) return;
+        const panelMap = { trend: "trend", funnel: "funnel", cohort: "cohort" };
+        addSavedView(name, type, panelMap[type.toLowerCase()] || "overview");
+      });
+
+      // Clear stale
+      document.getElementById("btnClearStale")?.addEventListener("click", () => {
+        const views = loadSavedViews().filter(v => viewStatus(v.created) === "active");
+        persistSavedViews(views);
+        renderSaved();
+      });
+
+      // Reset to defaults
+      document.getElementById("btnResetViews")?.addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        renderSaved();
+      });
+    }
+
+    function applyGlobalSearch() {
+      const active = document.querySelector(".panel.active")?.id;
+      renderDictionary();
+      if (active === "panel-dictionary") showPanel("dictionary");
+    }
+
+    function refreshAll() {
+      const activeBtn = document.querySelector("nav button.active");
+      const activePanel = activeBtn?.dataset?.panel || "overview";
+      renderOverview();
+      renderDictionary();
+      renderHealth();
+      renderTrend();
+      renderFunnel();
+      renderCohort();
+      renderSaved();
+      showPanel(activePanel);
+    }
+
+    function exportCsv() {
+      const rows = [["event", "total", "delta_%", "android", "ios", "web", "server", "status"]];
+      cachedHealth.forEach((h) => {
+        rows.push([h.name, h.total, h.delta, h.android, h.ios, h.web, h.server ?? 0, h.status]);
+      });
+      const csv = rows.map((r) => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "event-health-mock.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    document.getElementById("btnExport").addEventListener("click", exportCsv);
+    document.getElementById("backdrop").addEventListener("click", closeDrawer);
+    document.getElementById("drawerClose").addEventListener("click", closeDrawer);
+    document.getElementById("filterCountry").addEventListener("change", refreshAll);
+    document.getElementById("filterRange").addEventListener("change", refreshAll);
+    document.getElementById("globalSearch").addEventListener("input", () => {
+      applyGlobalSearch();
+    });
+    document.getElementById("btnRegenerate").addEventListener("click", () => {
+      rng = mulberry32(Math.floor(Math.random() * 1e9));
+      refreshAll();
+    });
+
+    buildNav();
+    refreshAll();
+    showPanel("overview");
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Base Streamlit theme. The real design system lives in lib/css.py and is
+# injected on every page render via inject_css() so we get true light/dark
+# theme switching at runtime. This config sets the fallback colors that
+# render before our CSS kicks in (so the page doesn't flash white).
+
+[theme]
+base = "light"
+primaryColor = "#FF5A5F"
+backgroundColor = "#FFFCF7"
+secondaryBackgroundColor = "#FAF6EE"
+textColor = "#222222"
+font = "sans serif"
+
+[server]
+headless = true
+runOnSave = false
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
